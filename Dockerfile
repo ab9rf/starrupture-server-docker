@@ -33,7 +33,12 @@ ENV HOME=/home/steam \
     LOAD_SAVED_GAME="true" \
     SAVE_GAME_NAME="AutoSave0.sav" \
     ADMIN_PASSWORD="" \
-    PLAYER_PASSWORD=""
+    PLAYER_PASSWORD="" \
+    SERVER_BRANCH="" \
+    SERVER_BRANCH_PASSWORD="" \
+    STEAM_USER="" \
+    STEAM_PASS="" \
+    STEAM_GUARD=""
 
 COPY ./scripts /home/steam/server/
 

@@ -1,7 +1,0 @@
-@ShutdownOnFailedCommand 1
-@NoPromptForPassword 1
-@sSteamCmdForcePlatformType windows
-force_install_dir /home/steam/server-files
-login anonymous
-app_update 3809400 validate
-quit

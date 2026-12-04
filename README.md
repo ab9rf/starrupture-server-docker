@@ -87,6 +87,11 @@ You can use the following values to change the settings of the server on boot.
 | DEFAULT_PORT      | 7777                 | The port the server listens on (UDP + TCP)                                                                      |
 | MULTIHOME         |                      | Optional: Bind to a specific network interface IP address                                                 |
 | UPDATE_ON_START   | true                 | If set to false, skips downloading and validating server files from Steam on startup                      |
+| SERVER_BRANCH     |                      | Optional: Steam branch to install (e.g. a private test branch). Leave empty for the public version        |
+| SERVER_BRANCH_PASSWORD |                 | Optional: Beta access key for password-protected branches                                                 |
+| STEAM_USER        |                      | Optional: Steam account name, if the branch is not accessible via anonymous login                          |
+| STEAM_PASS        |                      | Optional: Steam account password (required with STEAM_USER)                                               |
+| STEAM_GUARD       |                      | Optional: Steam Guard code for the first authenticated login                                              |
 | USE_DSSETTINGS    | false                | Enable/disable DSSettings.txt generation. If false, you must forward port 7777 TCP (security risk!)       |
 | ADMIN_PASSWORD    |                      | Admin password (automatically encrypted and saved to Password.json)                                       |
 | PLAYER_PASSWORD   |                      | Player join password (automatically encrypted and saved to PlayerPassword.json)                           |
@@ -112,6 +117,38 @@ You can use the following values to change the settings of the server on boot.
 > **Default (Secure)**: Forward **7777 UDP only**
 > 
 > **If `USE_DSSETTINGS=false`**: Must forward **7777 UDP + TCP** - this exposes a critical remote control vulnerability. See [vulnerability disclosure](https://wiki.starrupture-utilities.com/en/dedicated-server/Vulnerability-Announcement).
+
+## Installing a Private Test Branch
+
+To run a version of the server from a non-public Steam branch, set the branch name and beta access key in your `.env` file:
+
+```bash
+SERVER_BRANCH=your_branch_name
+SERVER_BRANCH_PASSWORD=your_beta_access_key
+```
+
+The container runs `app_update 3809400 -beta <SERVER_BRANCH> -betapassword <SERVER_BRANCH_PASSWORD> validate` on startup.
+
+If the branch is not accessible via anonymous login, provide a Steam account that has been granted access:
+
+```bash
+STEAM_USER=your_steam_username
+STEAM_PASS=your_steam_password
+STEAM_GUARD=your_steam_guard_code   # only needed if Steam Guard prompts on first login
+```
+
+Leave `SERVER_BRANCH` empty to install the public version.
+
+## SteamCMD Update Recovery
+
+SteamCMD can get stuck after a failed or interrupted update: it records the app as installed in `steamapps/appmanifest_3809400.acf` (`StateFlags`/`UpdateResult` `6`), then every later `app_update` no-ops with error `0x6` while the server files are missing or outdated ([upstream bug](https://github.com/ValveSoftware/halflife/issues/1541)).
+
+On startup the container automatically:
+
+1. Deletes the appmanifest if it records a failed state or the server executable is missing, then runs the update
+2. Verifies the update actually completed: steamcmd must report `Success!`, the manifest must show `StateFlags 4` / `UpdateResult 0`, and the server executable must exist — so stale files left by a no-op update are detected, not just missing ones
+3. If verification fails, wipes `server-files` — preserving `StarRupture/Saved` — and retries once
+4. Exits if recovery fails (the restart policy then retries)
 
 ## Server Configuration (DSSettings.txt)
 
