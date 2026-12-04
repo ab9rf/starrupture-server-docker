@@ -39,20 +39,6 @@ Log() {
   printf "$color%s$RESET$LINE" "$prefix$message$suffix"
 }
 
-# Returns 0 only if the last steamcmd run genuinely completed an install/update:
-# steamcmd reported success, the manifest is not in a failed state, and the
-# server executable exists on disk
-verify_install() {
-  local server_exec="$1"
-  local manifest="$2"
-  local steamcmd_log="$3"
-  [ -f "${server_exec}" ] &&
-    [ -f "${manifest}" ] &&
-    grep -q "Success! App '3809400'" "${steamcmd_log}" &&
-    grep -qE '"StateFlags"[[:space:]]+"4"' "${manifest}" &&
-    ! grep -qE '"UpdateResult"[[:space:]]+"[1-9]' "${manifest}"
-}
-
 install() {
   LogAction "Starting server install"
   LogInfo "Installing StarRupture Dedicated Server (App ID: 3809400)"
@@ -86,40 +72,7 @@ ${app_update_cmd}
 quit
 EOF
 
-  local install_dir="/home/steam/server-files"
-  local manifest="${install_dir}/steamapps/appmanifest_3809400.acf"
-  local server_exec="${install_dir}/StarRupture/Binaries/Win64/StarRuptureServerEOS-Win64-Shipping.exe"
-  local steamcmd_log="/tmp/steamcmd.log"
-
-  # SteamCMD bug: a failed update can leave the appmanifest claiming the app
-  # is installed, causing all later runs to no-op (state 0x6). Delete the
-  # manifest when it records a failed state or the files are missing.
-  # https://github.com/ValveSoftware/halflife/issues/1541
-  if [ -f "${manifest}" ] && { [ ! -f "${server_exec}" ] || grep -qE '"StateFlags"[[:space:]]+"6"|"UpdateResult"[[:space:]]+"[1-9]' "${manifest}"; }; then
-    LogWarn "Stale SteamCMD appmanifest detected - removing to force a clean update"
-    rm -f "${manifest}"
-  fi
-
-  /home/steam/steamcmd/steamcmd.sh +runscript "${install_script}" 2>&1 | tee "${steamcmd_log}"
-
-  if ! verify_install "${server_exec}" "${manifest}" "${steamcmd_log}"; then
-    LogWarn "SteamCMD update did not complete cleanly - wiping install directory (keeping saved games) and retrying"
-    local saved_dir="${install_dir}/StarRupture/Saved"
-    local saved_backup="/home/steam/starrupture-saved-backup"
-    rm -rf "${saved_backup}"
-    [ -d "${saved_dir}" ] && mv "${saved_dir}" "${saved_backup}"
-    find "${install_dir}" -mindepth 1 -delete
-    if [ -d "${saved_backup}" ]; then
-      mkdir -p "$(dirname "${saved_dir}")"
-      mv "${saved_backup}" "${saved_dir}"
-    fi
-    /home/steam/steamcmd/steamcmd.sh +runscript "${install_script}" 2>&1 | tee "${steamcmd_log}"
-  fi
-
-  if ! verify_install "${server_exec}" "${manifest}" "${steamcmd_log}"; then
-    LogError "Failed to install server files after recovery attempts"
-    exit 1
-  fi
+  /home/steam/steamcmd/steamcmd.sh +runscript "${install_script}"
 }
 
 # Attempt to shutdown the server gracefully

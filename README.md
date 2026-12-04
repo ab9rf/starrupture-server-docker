@@ -139,17 +139,6 @@ STEAM_GUARD=your_steam_guard_code   # only needed if Steam Guard prompts on firs
 
 Leave `SERVER_BRANCH` empty to install the public version.
 
-## SteamCMD Update Recovery
-
-SteamCMD can get stuck after a failed or interrupted update: it records the app as installed in `steamapps/appmanifest_3809400.acf` (`StateFlags`/`UpdateResult` `6`), then every later `app_update` no-ops with error `0x6` while the server files are missing or outdated ([upstream bug](https://github.com/ValveSoftware/halflife/issues/1541)).
-
-On startup the container automatically:
-
-1. Deletes the appmanifest if it records a failed state or the server executable is missing, then runs the update
-2. Verifies the update actually completed: steamcmd must report `Success!`, the manifest must show `StateFlags 4` / `UpdateResult 0`, and the server executable must exist — so stale files left by a no-op update are detected, not just missing ones
-3. If verification fails, wipes `server-files` — preserving `StarRupture/Saved` — and retries once
-4. Exits if recovery fails (the restart policy then retries)
-
 ## Server Configuration (DSSettings.txt)
 
 > [!IMPORTANT]
