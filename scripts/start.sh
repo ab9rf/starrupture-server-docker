@@ -16,9 +16,27 @@ USE_DSSETTINGS="${USE_DSSETTINGS:-false}"
 if [ "${USE_DSSETTINGS}" = "true" ]; then
     SESSION_NAME="${SESSION_NAME:-StarRuptureServer}"
     SAVE_GAME_INTERVAL="${SAVE_GAME_INTERVAL:-300}"
-    START_NEW_GAME="${START_NEW_GAME:-false}"
-    LOAD_SAVED_GAME="${LOAD_SAVED_GAME:-true}"
-    SAVE_GAME_NAME="${SAVE_GAME_NAME:-AutoSave0.sav}"
+
+    # Save handling is automatic: the server only supports AutoSave0.sav, and an
+    # existing save for the session means load, otherwise a new game is started
+    SAVE_FILE="${SERVER_FILES}/StarRupture/Saved/SaveGames/${SESSION_NAME}/AutoSave0.sav"
+    if [ -f "${SAVE_FILE}" ]; then
+        DETECTED_START_NEW_GAME="false"
+        DETECTED_LOAD_SAVED_GAME="true"
+        LogInfo "Found save file ${SAVE_FILE} - loading saved game"
+    else
+        DETECTED_START_NEW_GAME="true"
+        DETECTED_LOAD_SAVED_GAME="false"
+        LogInfo "No save found for session '${SESSION_NAME}' - starting a new game"
+    fi
+    if { [ -n "${START_NEW_GAME}" ] && [ "${START_NEW_GAME}" != "${DETECTED_START_NEW_GAME}" ]; } || \
+       { [ -n "${LOAD_SAVED_GAME}" ] && [ "${LOAD_SAVED_GAME}" != "${DETECTED_LOAD_SAVED_GAME}" ]; } || \
+       { [ -n "${SAVE_GAME_NAME}" ] && [ "${SAVE_GAME_NAME}" != "AutoSave0.sav" ]; }; then
+        LogWarn "Ignoring START_NEW_GAME/LOAD_SAVED_GAME/SAVE_GAME_NAME environment values - save state is detected automatically"
+    fi
+    START_NEW_GAME="${DETECTED_START_NEW_GAME}"
+    LOAD_SAVED_GAME="${DETECTED_LOAD_SAVED_GAME}"
+    SAVE_GAME_NAME="AutoSave0.sav"
 
     DSSETTINGS_FILE="$SERVER_FILES/DSSettings.txt"
 

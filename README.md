@@ -97,9 +97,6 @@ You can use the following values to change the settings of the server on boot.
 | PLAYER_PASSWORD   |                      | Player join password (automatically encrypted and saved to PlayerPassword.json)                           |
 | SESSION_NAME      | StarRuptureServer    | Save game session name (max 20 characters)                                                                |
 | SAVE_GAME_INTERVAL| 300                  | Auto-save interval in seconds                                                                             |
-| START_NEW_GAME    | false                | Create a new world on startup ("true" or "false")                                                        |
-| LOAD_SAVED_GAME   | true                 | Load existing save game on startup ("true" or "false")                                                   |
-| SAVE_GAME_NAME    | AutoSave0.sav        | Name of the save file to load                                                                             |
 
 ## Connecting to Your Server
 
@@ -141,19 +138,15 @@ Leave `SERVER_BRANCH` empty to install the public version.
 
 ## Server Configuration (DSSettings.txt)
 
-> [!IMPORTANT]
-> **First Boot**: Set `START_NEW_GAME=true` and `LOAD_SAVED_GAME=false`, join server, save game, then change to `START_NEW_GAME=false` and `LOAD_SAVED_GAME=true`.
-
 Configure save game behavior via environment variables in your `.env` file:
 
 ```bash
 USE_DSSETTINGS=true          # false (default) = use in-game Server Manager (requires TCP, security risk)
 SESSION_NAME=StarRuptureServer
 SAVE_GAME_INTERVAL=300
-START_NEW_GAME=false         # true on first boot only
-LOAD_SAVED_GAME=true         # false on first boot only
-SAVE_GAME_NAME=AutoSave0.sav
 ```
+
+The container manages `START_NEW_GAME`, `LOAD_SAVED_GAME`, and `SAVE_GAME_NAME` automatically. If a save exists at `server-files/StarRupture/Saved/SaveGames/<SESSION_NAME>/AutoSave0.sav` it is loaded; otherwise a new game is started. Any values set for these variables in `.env` are ignored.
 
 ### Setting Passwords
 
@@ -174,7 +167,7 @@ The container uses the starrupture-utilities.com API to encrypt passwords and ge
 1. Place `.sav` and `.met` files in `server-files/StarRupture/Saved/SaveGames/[SessionName]/`
 2. Rename to `AutoSave0.sav` and `AutoSave0.met`
 3. Set matching `SESSION_NAME` in `.env`
-4. Ensure `LOAD_SAVED_GAME=true` and `START_NEW_GAME=false`
+4. Start the container - the save is detected and loaded automatically
 
 ## Server Management
 
