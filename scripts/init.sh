@@ -27,9 +27,10 @@ fi
 term_handler() {
     if ! shutdown_server; then
         # Force shutdown if graceful shutdown fails
-        kill -SIGTERM "$(pidof wine-preloader)"
+        local pid=$(pidof wine-preloader)
+        [ -n "$pid" ] && kill -SIGTERM "$pid"
     fi
-    tail --pid="$killpid" -f 2>/dev/null
+    [ -n "$killpid" ] && tail --pid="$killpid" -f 2>/dev/null
 }
 
 trap 'term_handler' SIGTERM
